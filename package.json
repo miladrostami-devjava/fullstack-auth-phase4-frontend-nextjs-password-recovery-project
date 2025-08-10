@@ -9,15 +9,22 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@types/quill": "^2.0.14",
     "autoprefixer": "^10.4.21",
     "axios": "^1.11.0",
+    "bootstrap": "^5.3.7",
+    "highlight.js": "^11.11.1",
     "next": "15.4.3",
+    "quill": "^2.0.3",
+    "quill-image-drop-and-paste": "^2.0.1",
+    "quill-image-resize-module-react": "^3.0.0",
     "react": "19.1.0",
     "react-dom": "19.1.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
+    "@types/bootstrap": "^5.2.10",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

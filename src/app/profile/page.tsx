@@ -6,6 +6,8 @@ import Container from "@/components/Container";
 import axios from "axios";
 import LogoutButton from "@/components/LogoutButton";
 import ProfilePhoto from "@/components/ProfilePhoto";
+import ArticlesTab from "@/components/ArticlesTab";
+import BootstrapScript from "@/components/BootstrapScript";
 
 type UserType = {
     username: string;
@@ -28,7 +30,6 @@ export default function ProfilePage() {
     const router = useRouter();
 
     const token = typeof window !== "undefined" ? localStorage.getItem("jwt") : null;
-
     useEffect(() => {
         if (!token) {
             router.push("/login");
@@ -135,7 +136,7 @@ export default function ProfilePage() {
         );
     }
 
-    return (
+  /*  return (
         <Container>
             <div className="max-w-xl mx-auto bg-white p-6 mt-10 rounded shadow space-y-4">
                 <h1 className="text-2xl font-bold">Profile</h1>
@@ -231,5 +232,143 @@ export default function ProfilePage() {
                 </div>
             </div>
         </Container>
+    );*/
+
+
+    return (
+        <Container>
+            <BootstrapScript />
+
+            <div className="max-w-4xl mx-auto bg-white p-6 mt-10 rounded shadow">
+                <h1 className="text-2xl font-bold mb-4">Profile</h1>
+
+
+                {/* Nav Tabs */}
+                <ul className="nav nav-tabs" role="tablist">
+                    <li className="nav-item" role="presentation">
+                        <button
+                            className="nav-link active"
+                            id="info-tab"
+                            data-bs-toggle="tab"
+                            data-bs-target="#info"
+                            type="button"
+                            role="tab"
+                        >
+                            Profile information
+                        </button>
+                    </li>
+                    <li className="nav-item" role="presentation">
+                        <button
+                            className="nav-link"
+                            id="articles-tab"
+                            data-bs-toggle="tab"
+                            data-bs-target="#articles"
+                            type="button"
+                            role="tab"
+                        >
+                            My articles
+                        </button>
+                    </li>
+                </ul>
+
+                {/* Tab Content */}
+                <div className="tab-content mt-4">
+                    {/* Tab 1 */}
+                    <div className="tab-pane fade show active" id="info" role="tabpanel">
+                        {user.profilePhoto && (
+                            <div className="mb-4">
+                                <h2 className="font-semibold">Your Photo</h2>
+                                <ProfilePhoto filename={user.profilePhoto} token={token} />
+                            </div>
+                        )}
+
+                        <div className="mb-3">
+                            <label>Username:</label>
+                            <input
+                                className="border p-2 w-full"
+                                value={user.username}
+                                onChange={(e) => setUser({ ...user, username: e.target.value })}
+                            />
+                        </div>
+
+                        <div className="mb-3">
+                            <label>Email:</label>
+                            <input
+                                className="border p-2 w-full"
+                                value={user.email}
+                                onChange={(e) => setUser({ ...user, email: e.target.value })}
+                            />
+                        </div>
+
+                        <div className="mb-3">
+                            <label>Role:</label>
+                            <input className="border p-2 w-full" value={user.role} disabled />
+                        </div>
+
+                        <button onClick={handleUpdate} className="bg-blue-500 text-white px-4 py-2 rounded">
+                            Update
+                        </button>
+
+                        {/* Password */}
+                        <div className="mt-6">
+                            <h2 className="font-semibold">Change Password</h2>
+                            <input
+                                type="password"
+                                placeholder="Old Password"
+                                className="border p-2 w-full mt-2"
+                                value={oldPassword}
+                                onChange={(e) => setOldPassword(e.target.value)}
+                            />
+                            <input
+                                type="password"
+                                placeholder="New Password"
+                                className="border p-2 w-full mt-2"
+                                value={newPassword}
+                                onChange={(e) => setNewPassword(e.target.value)}
+                            />
+                            <button
+                                onClick={handlePasswordChange}
+                                className="bg-yellow-500 text-white px-4 py-2 mt-2 rounded"
+                            >
+                                Change Password
+                            </button>
+                        </div>
+
+                        {/* Upload */}
+                        <div className="mt-6">
+                            <h2 className="font-semibold">Upload Photo</h2>
+                            <input type="file" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+                            <button
+                                onClick={handleUpload}
+                                className="bg-purple-500 text-white px-4 py-2 mt-2 rounded"
+                            >
+                                Upload
+                            </button>
+                        </div>
+
+                        {/* Delete */}
+                        <div className="mt-6">
+                            <button
+                                onClick={handleDeleteAccount}
+                                className="bg-red-500 text-white px-4 py-2 rounded"
+                            >
+                                Delete Account
+                            </button>
+                        </div>
+
+                        <div className="mt-6">
+                            <LogoutButton />
+                        </div>
+                    </div>
+
+                    {/* Tab 2 */}
+                    <div className="tab-pane fade" id="articles" role="tabpanel">
+                        <ArticlesTab token={token} />
+                    </div>
+                </div>
+            </div>
+        </Container>
     );
+
+
 }

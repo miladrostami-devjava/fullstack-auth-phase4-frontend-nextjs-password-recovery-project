@@ -1,0 +1,122 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import axios from "axios";
+import QuillEditor from "./QuillEditor";
+
+type ArticleType = {
+    id?: number;
+    title: string;
+    content: string;
+    createdAt?: string | null;
+    updatedAt?: string | null;
+};
+
+type ArticlesTabProps = {
+    token: string | null;
+};
+
+export default function ArticlesTab({ token }: ArticlesTabProps) {
+    const [articles, setArticles] = useState<ArticleType[]>([]);
+    const [newArticle, setNewArticle] = useState<ArticleType>({ title: "", content: "" });
+    const [editingArticle, setEditingArticle] = useState<ArticleType | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const [loading, setLoading] = useState<boolean>(true);
+
+    useEffect(() => {
+        setError(null);
+        setArticles([]);
+        if (!token) {
+            setError("Please login to your account first.");
+            setLoading(false);
+            return;
+        }
+
+        const source = axios.CancelToken.source();
+
+        (async () => {
+            try {
+                console.log("Fetching articles with token:", token);
+                const res = await axios.get("http://localhost:9090/api/articles", {
+                    headers: { Authorization: `Bearer ${token}` },
+                    cancelToken: source.token,
+                });
+                console.log("Articles response:", res);
+                // backend ممکن است آرایه یا شیء صفحه‌بندی برگرداند
+                const data = Array.isArray(res.data)
+                    ? res.data
+                    : res.data.content ?? res.data.data ?? [];
+                setArticles(data);
+            } catch (err: any) {
+                if (axios.isCancel(err)) return;
+                console.error("Failed to load articles:", err);
+                if (err.response) {
+                    // Detailed server error
+                    setError(`Error ${err.response.status}: ${err.response.data?.message ?? err.response.statusText}`);
+                } else {
+                    setError("Network error while loading articles. Check server/CORS.");
+                }
+            } finally {
+                setLoading(false);
+            }
+        })();
+
+        return () => {
+            source.cancel();
+        };
+    }, [token]);
+
+    // CREATE, UPDATE, DELETE مشابه قبلی — فقط لاگ و هندل خطاها را بهتر کردم
+    const handleCreateArticle = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!token) { setError("Please login"); return; }
+        try {
+            const res = await axios.post("http://localhost:9090/api/articles", newArticle, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            setArticles((prev) => [...prev, res.data]);
+            setNewArticle({ title: "", content: "" });
+            setError(null);
+            alert("Created!");
+        } catch (err: any) {
+            console.error("Create failed:", err);
+            setError(err.response ? `${err.response.status}: ${err.response.data?.message ?? err.response.statusText}` : "Create failed");
+        }
+    };
+
+    // update/delete: مثل کد خودت — فقط هنگام خطا لاگ کن یا پیام سرور را نمایش بده
+    // ... (برای اختصار آن‌ها را اینجا همانند نسخهٔ تو بگذار)
+
+    return (
+        <div>
+            <h2 className="mb-3">Manage Articles</h2>
+
+            {loading && <div>Loading articles...</div>}
+            {error && <div className="alert alert-danger">{error}</div>}
+
+            {!loading && !error && (
+                <>
+                    <form onSubmit={editingArticle ? /* handleUpdateArticle */ (e)=>{} : handleCreateArticle}>
+                        {/* title + quill editor — همانی که قبلاً داشتی */}
+                    </form>
+
+                    <div>
+                        {articles.length === 0 ? (
+                            <p>No articles found.</p>
+                        ) : (
+                            articles.map((article) => (
+                                <div key={article.id ?? `tmp-${Math.random()}`} className="border p-3 mb-3 rounded">
+                                    <h3>{article.title}</h3>
+                                    <div dangerouslySetInnerHTML={{ __html: article.content ?? "" }} />
+                                    <small>
+                                        Created: {article.createdAt ? new Date(article.createdAt).toLocaleString("en-US") : "-"}
+                                    </small>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                </>
+            )}
+        </div>
+    );
+}

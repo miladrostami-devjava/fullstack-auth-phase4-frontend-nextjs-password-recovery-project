@@ -1,0 +1,154 @@
+// QuillEditor.tsx
+"use client";
+import React, { useEffect, useRef } from "react";
+import Quill, { QuillOptionsStatic } from "quill";
+import "quill/dist/quill.snow.css";
+import "highlight.js/styles/github.css";
+import hljs from "highlight.js";
+
+import ImageResize from "quill-image-resize-module-react";
+import QuillImageDropAndPaste from "quill-image-drop-and-paste";
+
+Quill.register("modules/imageResize", ImageResize);
+Quill.register("modules/imageDropAndPaste", QuillImageDropAndPaste);
+
+interface Props {
+    value: string;
+    onChange: (v: string) => void;
+    placeholder?: string;
+    /**
+     * اگر پاس داده شود، هنگام drop/paste/insert تصویر این تابع صدا زده می‌شود
+     * و انتظار می‌رود URL نهاییِ تصویر را برگرداند.
+     */
+    uploadImageToServer?: (file: File, signal?: AbortSignal) => Promise<string>;
+    /** حداکثر حجم قابل آپلود (بایت) */
+    maxImageSizeBytes?: number;
+}
+
+export default function QuillEditor({
+                                        value,
+                                        onChange,
+                                        placeholder,
+                                        uploadImageToServer,
+                                        maxImageSizeBytes = 5 * 1024 * 1024, // پیش‌فرض 5MB
+                                    }: Props) {
+    const containerRef = useRef<HTMLDivElement | null>(null);
+    const quillRef = useRef<Quill | null>(null);
+
+    useEffect(() => {
+        if (!containerRef.current) return;
+
+        const options: QuillOptionsStatic = {
+            theme: "snow",
+            placeholder: placeholder ?? "Write your article...",
+            modules: {
+                syntax: {
+                    highlight: (text: string) => hljs.highlightAuto(text).value,
+                },
+                toolbar: [
+                    [{ header: [1, 2, 3, false] }],
+                    [{ font: [] }],
+                    [{ size: ["small", false, "large", "huge"] }],
+                    ["bold", "italic", "underline", "strike"],
+                    [{ color: [] }, { background: [] }],
+                    [{ script: "sub" }, { script: "super" }],
+                    [{ list: "ordered" }, { list: "bullet" }],
+                    [{ indent: "-1" }, { indent: "+1" }],
+                    [{ align: [] }],
+                    ["blockquote", "code-block"],
+                    ["link", "image", "video"],
+                    ["clean"],
+                ],
+                imageResize: {
+                    modules: ["Resize", "DisplaySize", "Toolbar"],
+                },
+                imageDropAndPaste: {
+                    handler: async (dataUrl: string, type: string, imageData: File) => {
+                        // تصویر از طریق drop/paste آمده: imageData موجوده
+                        try {
+                            if (imageData && imageData.size > maxImageSizeBytes) {
+                                // می‌تونی این خطا رو به parent اطلاع بدی؛ برای سادگی alert
+                                alert(`Image is too large. Max ${(maxImageSizeBytes / 1024 / 1024).toFixed(1)} MB`);
+                                return;
+                            }
+
+                            if (uploadImageToServer && imageData) {
+                                // آپلود به سرور — از طریق یک AbortController می‌شه کنسل کرد در صورت نیاز
+                                const controller = new AbortController();
+                                // می‌تونی controller.signal را در جایی نگهداری کنی تا در unmount بخونی
+                                const url = await uploadImageToServer(imageData, controller.signal);
+                                const range = quillRef.current?.getSelection(true);
+                                if (range && quillRef.current) {
+                                    if (quillRef.current instanceof Quill) {
+                                        quillRef.current.insertEmbed(range.index, "image", url, "user");
+                                    }
+                                    // بعد از insert می‌تونیم کورسور رو جلو ببریم
+                                    if (quillRef.current instanceof Quill) {
+                                        quillRef.current.setSelection((range.index ?? 0) + 1, 0);
+                                    }
+                                }
+                            } else {
+                                // اگر تابع آپلود داده نشده: مستقیم base64 را درج کن
+                                const range = quillRef.current?.getSelection(true);
+                                if (range && quillRef.current) {
+                                    if (quillRef.current instanceof Quill) {
+                                        quillRef.current.insertEmbed(range.index, "image", dataUrl, "user");
+                                    }
+                                    if (quillRef.current instanceof Quill) {
+                                        quillRef.current.setSelection((range.index ?? 0) + 1, 0);
+                                    }
+                                }
+                            }
+                        } catch (err) {
+                            console.error("Image insert/upload failed", err);
+                            alert("Image upload failed.");
+                        }
+                    },
+                },
+            },
+        };
+
+        quillRef.current = new Quill(containerRef.current as Element, options);
+
+        // هر بار متن تغییر کند، HTML را برمی‌گردانیم
+        const onTextChange = () => {
+            if (!quillRef.current) return;
+            if (quillRef.current instanceof Quill) {
+                onChange(quillRef.current.root.innerHTML);
+            }
+        };
+
+        if (quillRef.current instanceof Quill) {
+            quillRef.current.on("text-change", onTextChange);
+        }
+
+        // مقدار اولیه را ست می‌کنیم
+        if (value && quillRef.current) {
+            if (quillRef.current instanceof Quill) {
+                quillRef.current.root.innerHTML = value;
+            }
+        }
+
+        return () => {
+            if (quillRef.current) {
+                if (quillRef.current instanceof Quill) {
+                    quillRef.current.off("text-change", onTextChange);
+                }
+            }
+            quillRef.current = null;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    // همگام‌سازی مقدار بیرونی (اگر prop value تغییر کند)
+    useEffect(() => {
+        if (!quillRef.current) return;
+        if (!(quillRef.current instanceof Quill) || quillRef.current.root.innerHTML !== (value ?? "")) {
+            if (quillRef.current instanceof Quill) {
+                quillRef.current.root.innerHTML = value ?? "";
+            }
+        }
+    }, [value]);
+
+    return <div ref={containerRef} className="mb-2" style={{ minHeight: 300 }} />;
+}
