@@ -1,17 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
-import { register } from "@/services/api";
-import { useRouter } from "next/navigation";
+import React, {useState} from "react";
+import {register} from "@/services/api";
+import {useRouter} from "next/navigation";
 import Container from "@/components/Container";
 import {isValidEmail} from "@/utility/validationUtil";
 import {isValidPassword} from "@/utility/validationUtil";
+import PasswordInput from "@/components/PasswordInput";
 
 
-type FormErrorsRegister = { username?: string; password?: string;email:string };
+type FormErrorsRegister = { username?: string; password?: string; email: string };
 export default function RegisterPage() {
-
-
 
 
     const [form, setForm] = useState({
@@ -22,23 +21,23 @@ export default function RegisterPage() {
     });
 
 
-    const [errors,setErrors] = useState<FormErrorsRegister>({email: "", password: "", username: ""});
+    const [errors, setErrors] = useState<FormErrorsRegister>({email: "", password: "", username: ""});
     const validationForm = () => {
 
-        const newError: FormErrorsRegister ={email: "", password: "", username: ""};
+        const newError: FormErrorsRegister = {email: "", password: "", username: ""};
 
         if (!form.username.trim()) newError.username = "Username is required";
         if (!form.email.trim()) newError.email = "Email is required";
         else if (!isValidEmail(form.email)) newError.email = "Email format is invalid";
-        if (!form.password)  newError.password = "Password is required";
+        if (!form.password) newError.password = "Password is required";
         else if (!isValidPassword(form.password)) newError.password = "Password does not meet criteria";
 
         setErrors(newError);
-      //  return Object.keys(newError).length === 0;
+        //  return Object.keys(newError).length === 0;
         // چک کردن اینکه همه خطاها خالی هستند یا نه:
         // const isValid = Object.values(newError).every(value => value === "");
         // return isValid;
-       // return Object.values(newError).every(value => value === "");
+        // return Object.values(newError).every(value => value === "");
 
         // Object.keys(...) تعداد کلیدها را می‌دهد، اما ما به تعداد خطاها باید توجه کنیم
         // بهتر این است شرط return این باشد که هیچ اروری نباشد:
@@ -50,7 +49,7 @@ export default function RegisterPage() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!validationForm()){
+        if (!validationForm()) {
             console.log("Validation failed", errors);
             return;
         }
@@ -85,13 +84,14 @@ export default function RegisterPage() {
                     />
                     {errors.email && <p className="text-red-500 text-sm">{errors.email}</p>}
 
-                    <input
+                    <PasswordInput
                         type="password"
                         placeholder="Password"
                         className="w-full p-2 border rounded"
                         value={form.password}
                         onChange={(e) => setForm({...form, password: e.target.value})}
-                    />
+                        label="Password"
+                        name="password"/>
                     {errors.password && <p className="text-red-500 text-sm">{errors.password}</p>}
 
                     <button className="bg-blue-600 text-white w-full p-2 rounded">

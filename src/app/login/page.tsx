@@ -5,6 +5,7 @@ import { login } from "@/services/api";
 import { useRouter } from "next/navigation";
 import Container from "@/components/Container";
 import {isValidPassword} from "@/utility/validationUtil";
+import PasswordInput from "@/components/PasswordInput";
 
 
 
@@ -54,15 +55,19 @@ export default function LoginPage() {
                         onChange={(e) => setForm({...form, username: e.target.value})}
                     />
                     {errors.username && <p className="text-red-500 text-sm">{errors.username}</p>}
-                    <input
+                    <PasswordInput
                         type="password"
                         placeholder="Password"
-                        className="w-full p-2 border rounded"
                         value={form.password}
                         onChange={(e) => setForm({...form, password: e.target.value})}
-                    />
+                     label="Password"
+                        name="password"/>
                     {errors.password && <p className="text-red-500 text-sm">{errors.password}</p>}
                     <button className="bg-green-600 text-white w-full p-2 rounded">Login</button>
+
+                    <p className="text-center mt-4">
+                        <a href="/forgot-password" className="text-blue-600">Forgot your password?</a>
+                    </p>
                 </form>
             </div>
         </Container>
